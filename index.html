@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente de Reuniões Icatu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFFFF;
+        }
+        .recording-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background-color: red;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top-color: #1B3157;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .card-content h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: #1B3157;
+        }
+        .card-content ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .card-content p {
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+        .card-content strong {
+            font-weight: 600;
+            color: #1B3157;
+        }
+        .action-btn {
+            background-color: #eef2ff;
+            color: #1B3157;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid #e0e7ff;
+        }
+        .action-btn:hover {
+            background-color: #e0e7ff;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-5xl">
+        <!-- Cabeçalho -->
+        <header class="text-center mb-10 flex justify-center">
+             <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXQ2_f_kv19fm4wOPlsm74RASRrhQr6FLMsw&s" alt="Logo Icatu Seguros" class="h-16">
+        </header>
+
+        <!-- Seção de Instruções -->
+        <section id="instructions" class="bg-blue-50 p-6 rounded-2xl shadow-lg mb-8 border" style="border-color: #e0e7ff; background-color: #f0f8ff;">
+            <h2 class="text-2xl font-semibold mb-4" style="color: #1B3157;">Como Usar o Assistente</h2>
+            <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                <li>Clique no botão verde com o <strong>microfone</strong> para iniciar a gravação.</li>
+                <li>Se o navegador pedir, <strong>permita o acesso</strong> ao seu microfone.</li>
+                <li>Quando terminar, clique no botão vermelho de <strong>parar</strong>. (Grave ao menos 3 palavras).</li>
+                <li>Aguarde a <strong>transcrição</strong>, o <strong>resumo</strong> e os <strong>insights</strong> aparecerem abaixo.</li>
+                <li>Preencha seu e-mail e clique em "Gerar E-mail" para abrir seu app de e-mails com tudo pronto.</li>
+            </ol>
+        </section>
+
+        <!-- Seção Principal de Gravação -->
+        <main class="bg-gray-50 p-6 rounded-2xl shadow-lg mb-8 border border-gray-200">
+            <div class="flex flex-col items-center justify-center space-y-6">
+                <button id="recordBtn" class="flex items-center justify-center w-24 h-24 text-white rounded-full shadow-lg transition-all duration-300 focus:outline-none focus:ring-4" style="background-color: #5FBB48; border-color: #1B3157;">
+                    <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    <svg id="stopIcon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" class="hidden"><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
+                </button>
+                <div id="status" class="text-gray-600 font-medium h-6 text-center">
+                    Clique para iniciar a gravação
+                </div>
+            </div>
+        </main>
+
+        <!-- Seção de Email (Sempre visível) -->
+        <section id="emailSection" class="bg-gray-50 p-6 rounded-2xl shadow-lg border border-gray-200 mb-8">
+             <h2 class="text-2xl font-semibold mb-2" style="color: #1B3157;">Exportar Tudo por E-mail</h2>
+             <p class="text-gray-600 mb-4">Preencha seu e-mail e clique no botão após a análise ser gerada.</p>
+             <div class="flex flex-col sm:flex-row gap-4 items-center">
+                <input type="email" id="emailInput" placeholder="seu.email@exemplo.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#5FBB48] focus:border-[#5FBB48] transition">
+                <button id="sendEmailBtn" class="w-full sm:w-auto text-white font-semibold px-6 py-2 rounded-lg transition-colors flex items-center justify-center gap-2" style="background-color: #5FBB48; hover:opacity-90;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Gerar E-mail
+                </button>
+             </div>
+        </section>
+        
+        <!-- Área de Resultados (Aparece após gravação) -->
+        <div id="results-area" class="hidden flex flex-col gap-8">
+            <!-- Transcrição -->
+            <div id="transcriptionContainer" class="bg-gray-50 p-6 rounded-2xl shadow-lg border border-gray-200">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold" style="color: #1B3157;">Transcrição</h2>
+                    <div class="flex space-x-2">
+                        <button id="copyTranscriptBtn" class="action-btn">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                           <span>Copiar</span>
+                        </button>
+                        <button id="saveTranscriptBtn" class="action-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            <span>Salvar .txt</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="transcription" class="w-full h-48 p-4 bg-white border border-gray-200 rounded-lg overflow-y-auto"></div>
+            </div>
+
+            <!-- Resumo e Insights -->
+            <section id="results" class="grid lg:grid-cols-2 gap-8">
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-lg border border-gray-200 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-2xl font-semibold" style="color: #1B3157;">Resumo da Reunião</h2>
+                        <div id="summaryLoader" class="loader hidden"></div>
+                    </div>
+                    <div id="summary" class="text-gray-700 space-y-2 card-content flex-grow"></div>
+                    <div class="mt-4 flex space-x-2">
+                        <button id="copySummaryBtn" class="action-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                            <span>Copiar</span>
+                        </button>
+                        <button id="saveSummaryBtn" class="action-btn">
+                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                           <span>Salvar .txt</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-lg border border-gray-200 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-2xl font-semibold" style="color: #1B3157;">Principais Insights</h2>
+                        <div id="insightsLoader" class="loader hidden"></div>
+                    </div>
+                    <div id="insights" class="text-gray-700 space-y-2 card-content flex-grow"></div>
+                     <div class="mt-4 flex space-x-2">
+                        <button id="copyInsightsBtn" class="action-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                            <span>Copiar</span>
+                        </button>
+                        <button id="saveInsightsBtn" class="action-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            <span>Salvar .txt</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Modal de Erro -->
+        <div id="errorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-sm text-center shadow-xl">
+                <h3 class="text-xl font-bold text-red-600 mb-4">Ocorreu um Erro</h3>
+                <p id="errorMessage" class="text-gray-700 mb-6"></p>
+                <button id="closeModalBtn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Elementos da UI
+        const UIElements = {
+            recordBtn: document.getElementById('recordBtn'),
+            micIcon: document.getElementById('micIcon'),
+            stopIcon: document.getElementById('stopIcon'),
+            status: document.getElementById('status'),
+            resultsArea: document.getElementById('results-area'),
+            transcription: document.getElementById('transcription'),
+            summary: document.getElementById('summary'),
+            insights: document.getElementById('insights'),
+            summaryLoader: document.getElementById('summaryLoader'),
+            insightsLoader: document.getElementById('insightsLoader'),
+            emailInput: document.getElementById('emailInput'),
+            errorModal: document.getElementById('errorModal'),
+            errorMessage: document.getElementById('errorMessage'),
+            closeModalBtn: document.getElementById('closeModalBtn'),
+            copyTranscriptBtn: document.getElementById('copyTranscriptBtn'),
+            saveTranscriptBtn: document.getElementById('saveTranscriptBtn'),
+            copySummaryBtn: document.getElementById('copySummaryBtn'),
+            saveSummaryBtn: document.getElementById('saveSummaryBtn'),
+            copyInsightsBtn: document.getElementById('copyInsightsBtn'),
+            saveInsightsBtn: document.getElementById('saveInsightsBtn'),
+            sendEmailBtn: document.getElementById('sendEmailBtn'),
+        };
+
+        // Estado da aplicação
+        let state = {
+            isRecording: false,
+            recognition: null,
+            fullTranscript: '',
+        };
+        
+        const API_KEY = "";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        // Funções de UI
+        function updateUIForRecording(isRecording) {
+            UIElements.micIcon.classList.toggle('hidden', isRecording);
+            UIElements.stopIcon.classList.toggle('hidden', !isRecording);
+            UIElements.recordBtn.style.backgroundColor = isRecording ? '#d9534f' : '#5FBB48';
+            if (isRecording) {
+                UIElements.status.innerHTML = `<div class="flex items-center gap-2"><span class="recording-indicator"></span>Gravando...</div>`;
+            }
+        }
+        
+        function showError(message) {
+            UIElements.errorMessage.textContent = message;
+            UIElements.errorModal.classList.remove('hidden');
+            UIElements.errorModal.classList.add('flex');
+        }
+
+        // Funções de API
+        async function callGeminiAPI(systemPrompt, userQuery) {
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("Erro ao chamar a API Gemini:", error);
+                showError("Não foi possível conectar com a IA. Tente mais tarde.");
+                return null;
+            }
+        }
+
+        async function analyzeTranscript(transcript) {
+            UIElements.resultsArea.classList.remove('hidden');
+            UIElements.summaryLoader.classList.remove('hidden');
+            UIElements.insightsLoader.classList.remove('hidden');
+
+            const getSummary = () => callGeminiAPI("Você é um assistente de IA especialista em resumir transcrições de reuniões. Crie um resumo conciso e claro dos pontos principais discutidos. Use bullet points para destacar as decisões-chave e ações a serem tomadas.", `Por favor, resuma a seguinte transcrição de reunião:\n\n---\n\n${transcript}`);
+            const getInsights = () => callGeminiAPI("Você é um analista de negócios e estrategista de IA. Analise a transcrição e extraia insights acionáveis. Identifique tópicos, itens de ação com responsáveis, sentimentos e oportunidades. Formate usando títulos e bullet points.", `Por favor, analise a seguinte transcrição de reunião e gere insights:\n\n---\n\n${transcript}`);
+
+            const [summary, insights] = await Promise.all([getSummary(), getInsights()]);
+            
+            UIElements.summaryLoader.classList.add('hidden');
+            if (summary) UIElements.summary.innerHTML = formatResponse(summary);
+
+            UIElements.insightsLoader.classList.add('hidden');
+            if (insights) UIElements.insights.innerHTML = formatResponse(insights);
+
+            UIElements.status.textContent = 'Análise completa. Clique para uma nova gravação.';
+            UIElements.resultsArea.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Lógica Principal de Gravação
+        function startRecording() {
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(() => {
+                state.isRecording = true;
+                state.fullTranscript = '';
+                UIElements.resultsArea.classList.add('hidden');
+                
+                state.recognition = new SpeechRecognition();
+                state.recognition.lang = 'pt-BR';
+                state.recognition.continuous = true; // Continua escutando mesmo com pausas
+                
+                state.recognition.onresult = (event) => {
+                    let transcriptChunk = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            transcriptChunk += event.results[i][0].transcript;
+                        }
+                    }
+                    state.fullTranscript += transcriptChunk + ' ';
+                };
+
+                state.recognition.onerror = (event) => {
+                    let errorMsg = "Ocorreu um erro na transcrição.";
+                    if (event.error === 'no-speech') errorMsg = "Nenhuma fala foi detectada.";
+                    if (event.error === 'not-allowed') errorMsg = "Acesso ao microfone negado.";
+                    showError(errorMsg);
+                };
+                
+                state.recognition.onend = () => {
+                     // Este evento pode disparar sozinho. A lógica principal de processamento
+                     // está no stopRecording para garantir que só aconteça quando o usuário clica.
+                };
+
+                state.recognition.start();
+                updateUIForRecording(true);
+
+            }).catch(err => {
+                if (err.name === 'NotAllowedError') {
+                    showError("Você negou a permissão para o microfone. Para gravar, autorize nas configurações do seu navegador.");
+                } else {
+                    showError("Não foi possível acessar seu microfone.");
+                }
+            });
+        }
+
+        function stopRecording() {
+            if (state.recognition) {
+                state.recognition.stop();
+            }
+            state.isRecording = false;
+            updateUIForRecording(false);
+            
+            if (state.fullTranscript.trim().split(' ').length >= 3) {
+                UIElements.status.textContent = 'Gravação finalizada. Gerando análise...';
+                UIElements.transcription.innerHTML = `<p>${state.fullTranscript}</p>`;
+                analyzeTranscript(state.fullTranscript);
+            } else {
+                UIElements.status.textContent = 'Gravação muito curta. Clique para gravar novamente.';
+            }
+        }
+        
+        // Funções Auxiliares e Event Listeners
+        function setupEventListeners() {
+            UIElements.recordBtn.addEventListener('click', () => {
+                state.isRecording ? stopRecording() : startRecording();
+            });
+
+            UIElements.closeModalBtn.addEventListener('click', () => {
+                UIElements.errorModal.classList.add('hidden');
+                UIElements.errorModal.classList.remove('flex');
+            });
+            
+            const copy = (elId, btn) => copyToClipboard(document.getElementById(elId).innerText, btn);
+            const save = (elId, filename) => saveAsTxt(document.getElementById(elId).innerText, filename);
+
+            UIElements.copyTranscriptBtn.addEventListener('click', () => copy('transcription', UIElements.copyTranscriptBtn));
+            UIElements.saveTranscriptBtn.addEventListener('click', () => save('transcription', 'transcricao.txt'));
+            UIElements.copySummaryBtn.addEventListener('click', () => copy('summary', UIElements.copySummaryBtn));
+            UIElements.saveSummaryBtn.addEventListener('click', () => save('summary', 'resumo.txt'));
+            UIElements.copyInsightsBtn.addEventListener('click', () => copy('insights', UIElements.copyInsightsBtn));
+            UIElements.saveInsightsBtn.addEventListener('click', () => save('insights', 'insights.txt'));
+            UIElements.sendEmailBtn.addEventListener('click', generateEmail);
+        }
+
+        function formatResponse(text) {
+             return text
+                .replace(/\*\*(.*?)\*\*/g, '<h3>$1</h3>') 
+                .replace(/(\r\n|\n|\r)/gm, "<br>") 
+                .replace(/\* (.*?)(<br>|$)/g, '<ul><li>$1</li></ul>') 
+                .replace(/<\/ul><br><ul>/g, ''); 
+        }
+
+        function copyToClipboard(text, button) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = 'Copiado!';
+                setTimeout(() => { button.innerHTML = originalText; }, 2000);
+            }).catch(() => showError('Falha ao copiar texto.'));
+        }
+
+        function saveAsTxt(content, filename) {
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function generateEmail() {
+            const to = UIElements.emailInput.value;
+            if (!to) return showError("Por favor, insira um endereço de e-mail.");
+            if (!state.fullTranscript) return showError("Grave uma reunião antes de enviar o e-mail.");
+            
+            const subject = "Notas da Reunião - " + new Date().toLocaleDateString("pt-BR");
+            const body = [
+                `Olá,\n\nSeguem as notas da reunião de hoje:\n`,
+                `------------------------------`,
+                `TRANSCRIÇÃO COMPLETA`,
+                `------------------------------`,
+                UIElements.transcription.innerText,
+                ``,
+                `------------------------------`,
+                `RESUMO DA REUNIÃO`,
+                `------------------------------`,
+                UIElements.summary.innerText,
+                ``,
+                `------------------------------`,
+                `PRINCIPAIS INSIGHTS`,
+                `------------------------------`,
+                UIElements.insights.innerText,
+                `\n\nGerado pelo Assistente de Reuniões Icatu.`
+            ].join('\n');
+            
+            window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        }
+
+        // Inicialização
+        function init() {
+            if (!SpeechRecognition) {
+                UIElements.recordBtn.disabled = true;
+                showError("Seu navegador não suporta a transcrição de voz. Use Chrome ou Firefox.");
+                return;
+            }
+            if (window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+                 UIElements.recordBtn.disabled = true;
+                 UIElements.recordBtn.style.backgroundColor = '#9ca3af';
+                 showError("Esta página precisa ser acessada via HTTPS para usar o microfone.");
+                 return;
+            }
+            setupEventListeners();
+        }
+
+        init();
+    </script>
+</body>
+</html>
+
